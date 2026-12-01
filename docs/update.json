@@ -12,5 +12,12 @@
     "sha256": "582a9428b0968c464c36adaf408654b722e9e0507b586bf0f3fdae18a4a4056b",
     "notes": "New: streaks with a weekly day of mercy, excused days that keep your streak safe, milestone cards and badges, a WhatsApp status card, 40 deeper duas, and an optional check that offers local prayer times when you travel.",
     "url": "https://github.com/zaytage/daimun/releases/download/v1.4.0/Daimun-windows-update.zip"
+  },
+  "linux": {
+    "version": "1.4.0",
+    "build": 11,
+    "sha256": "d729e4c3f77876da3f4d8ec7fb7a20a031e26f24f8b37f62c230bbfc33b7d6df",
+    "notes": "New: streaks with a weekly day of mercy, excused days that keep your streak safe, milestone cards and badges, a WhatsApp status card, 40 deeper duas, and an optional check that offers local prayer times when you travel.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.4.0/Daimun-linux-update.AppImage"
   }
 }
