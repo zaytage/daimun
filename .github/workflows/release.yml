@@ -1,0 +1,137 @@
+# One button to release Da’imun, entirely on GitHub: no laptop needed.
+# Actions → Release → Run workflow → version (e.g. 1.6.0) and one sentence about what changed.
+# Builds the Mac app (on a Mac machine) and the Windows app, publishes the release, the website and the update feed,
+# then starts the Linux and Android builds, which add themselves to the same release.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version, e.g. 1.6.0", required: true }
+      notes: { description: "What changed, in one short sentence", required: true }
+      publish: { description: "Publish (untick for a trial build)", type: boolean, default: true }
+permissions:
+  contents: write
+  actions: write
+concurrency: { group: release, cancel-in-progress: false }
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          B=$(python3 -c "import plistlib;print(plistlib.load(open('mac/Info.plist','rb'))['CFBundleVersion'])")
+          echo "version=${{ inputs.version || '0.0.0' }}" >> "$GITHUB_OUTPUT"
+          echo "build=$((B + 1))" >> "$GITHUB_OUTPUT"
+
+  mac:
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 60 # GitHub's Mac machines are sometimes busy; if this times out, press "Re-run failed jobs"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Mac app (Apple silicon + Intel)
+        run: |
+          /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString ${{ needs.prepare.outputs.version }}" -c "Set CFBundleVersion ${{ needs.prepare.outputs.build }}" mac/Info.plist
+          bash build.sh
+          mv build/Istiqamah-mac.zip build/Daimun-mac.zip
+          lipo -archs build/Istiqamah.app/Contents/MacOS/Istiqamah
+          codesign --verify --verbose build/Istiqamah.app
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: build/Daimun-mac.zip }
+
+  windows:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: Build the Windows app
+        run: |
+          V=${{ needs.prepare.outputs.version }}; B=${{ needs.prepare.outputs.build }}
+          IFS=. read -r MA MI PA <<< "$V"
+          DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 dotnet build win/Istiqamah.csproj -c Release -nologo -v q \
+            -p:Version="$V" -p:AssemblyVersion="${MA:-0}.${MI:-0}.${PA:-0}.$B" -o build/win/Daimun
+          cp build/win/Daimun/runtimes/win-x64/native/WebView2Loader.dll build/win/Daimun/ 2>/dev/null || true
+          rsync -a web/ build/win/Daimun/web/
+          python3 - build/win build/Daimun-windows.zip <<'EOF'
+          import os, sys, zipfile
+          root, out = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for d, _, files in os.walk(root):
+                  for f in files:
+                      full = os.path.join(d, f)
+                      z.write(full, os.path.relpath(full, root))
+          EOF
+          unzip -l build/Daimun-windows.zip | grep -E "Daimun.exe|WebView2Loader|web/index.html"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: build/Daimun-windows.zip }
+
+  publish:
+    needs: [prepare, mac, windows]
+    if: ${{ inputs.publish == true }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ needs.prepare.outputs.version }}
+      B: ${{ needs.prepare.outputs.build }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Version, website, commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'EOF'
+          import os, plistlib
+          p = plistlib.load(open("mac/Info.plist", "rb"))
+          p["CFBundleShortVersionString"] = os.environ["V"]; p["CFBundleVersion"] = os.environ["B"]
+          plistlib.dump(p, open("mac/Info.plist", "wb"))
+          EOF
+          # The website is the web app as it is now; keep the feed and the download history.
+          mkdir -p /tmp/keep && cp docs/update.json docs/stats-history.json /tmp/keep/ 2>/dev/null || true
+          rm -rf docs && mkdir docs && rsync -a web/ docs/ && touch docs/.nojekyll
+          cp /tmp/keep/* docs/ 2>/dev/null || true
+          git add -A && git commit -q -m "Da’imun $V" -m "$NOTES"
+          git pull -q --rebase origin main && git push -q
+      - name: Create the release
+        run: |
+          cp dist/Daimun-mac.zip dist/Daimun-mac-update.zip
+          cp dist/Daimun-windows.zip dist/Daimun-windows-update.zip
+          gh release create "v$V" --draft --title "Da’imun $V" --notes "$NOTES" --target main
+          for f in dist/Daimun-mac.zip dist/Daimun-windows.zip dist/Daimun-mac-update.zip dist/Daimun-windows-update.zip; do
+            gh release upload "v$V" "$f" --clobber
+          done
+          gh release edit "v$V" --draft=false --latest
+      - name: Tell the Mac and Windows apps
+        run: |
+          SHA=$(sha256sum dist/Daimun-mac.zip | cut -d' ' -f1); WSHA=$(sha256sum dist/Daimun-windows.zip | cut -d' ' -f1)
+          for try in 1 2 3; do
+            git pull -q --rebase origin main
+            python3 - "$SHA" "$WSHA" <<'EOF'
+          import json, os, sys
+          sha, wsha = sys.argv[1:3]
+          v, b, notes, repo = os.environ["V"], int(os.environ["B"]), os.environ["NOTES"], os.environ["GITHUB_REPOSITORY"]
+          base = f"https://github.com/{repo}/releases/download/v{v}/"
+          try: feed = json.load(open("docs/update.json"))
+          except Exception: feed = {}
+          feed["app"] = {"version": v, "build": b, "sha256": sha, "notes": notes, "url": base + "Daimun-mac-update.zip"}
+          feed["windows"] = {"version": v, "build": b, "sha256": wsha, "notes": notes, "url": base + "Daimun-windows-update.zip"}
+          json.dump(feed, open("docs/update.json", "w"), indent=2)
+          EOF
+            git add docs/update.json
+            git commit -q -m "Announce Da’imun $V to the apps" && git push -q && break
+            sleep 10
+          done
+      - name: Build Linux and Android (they add themselves to this release)
+        run: |
+          gh workflow run linux.yml -f version="$V" -f build="$B" -f publish=true
+          gh workflow run android.yml -f version="$V" -f build="$B" -f publish=true
