@@ -1,0 +1,113 @@
+# Builds the Android app (an APK) on GitHub's Linux machines, runs it on an Android emulator (opens it and fires
+# the test alarm, with screenshots), then adds it to the release and tells installed Android apps about it.
+# tools/release.sh starts this after each release; it can also be run by hand for a version.
+name: Android app
+on:
+  push:
+    branches: [android-app] # test builds while the Android app is being made (never published)
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version, e.g. 1.5.0 (its release must exist to publish)", required: true }
+      build: { description: "Build number (from mac/Info.plist)", required: true }
+      publish: { description: "Add to the release and the update feed", type: boolean, default: true }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Prepare (web app, tones, icons)
+        run: |
+          A=android/app/src/main
+          rm -rf $A/assets/web && mkdir -p $A/assets && cp -r web $A/assets/web
+          mkdir -p $A/res/raw && for t in soft chime ishraq duha night dua; do cp web/sounds/$t.wav $A/res/raw/$t.wav; done
+          command -v convert >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; px=${d##*:}; mkdir -p $A/res/mipmap-$n
+            convert web/icons/icon-512.png -resize ${px}x${px} $A/res/mipmap-$n/ic_launcher.png
+          done
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/daimun.p12"
+            echo "DAIMUN_KEYSTORE=$RUNNER_TEMP/daimun.p12" >> "$GITHUB_ENV"
+            echo "::add-mask::$KS_PW"
+            echo "DAIMUN_KEYSTORE_PASSWORD=$KS_PW" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "No signing key: building with a temporary test key (not published)."
+          fi
+      - name: Build the APK
+        working-directory: android
+        run: |
+          gradle assembleRelease --no-daemon -q -PdaimunVersion=${{ inputs.version || '1.4.0' }} -PdaimunBuild=${{ inputs.build || '12' }}
+          mkdir -p ../dist && cp app/build/outputs/apk/release/app-release.apk ../dist/Daimun-android.apk
+          ls -la ../dist
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open it on an Android 14 emulator and fire the test alarm
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r dist/Daimun-android.apk
+            adb shell pm grant app.daimun.android android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n app.daimun.android/.MainActivity
+            sleep 20
+            adb exec-out screencap -p > dist/shot-1-open.png
+            adb shell am start -n app.daimun.android/.MainActivity --ez test-alarm true
+            sleep 10
+            adb exec-out screencap -p > dist/shot-2-alarm.png
+            adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am start -n app.daimun.android/.MainActivity --ez test-alarm true; sleep 10
+            adb exec-out screencap -p > dist/shot-3-locked.png
+            adb logcat -d > dist/logcat.txt || true
+            adb shell dumpsys alarm | grep -A3 app.daimun.android | head -40 > dist/alarms.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-check
+          path: |
+            dist/*.png
+            dist/logcat.txt
+            dist/alarms.txt
+      - name: Add to the release and the update feed
+        if: ${{ inputs.publish && env.SIGNED == '1' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=${{ inputs.version || '1.4.0' }}
+          cp dist/Daimun-android.apk dist/Daimun-android-update.apk
+          for f in dist/Daimun-android.apk dist/Daimun-android-update.apk; do gh release upload "v$V" "$f" --clobber; done
+          SHA=$(sha256sum dist/Daimun-android.apk | cut -d' ' -f1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3; do
+            git checkout -- . 2>/dev/null || true; git clean -fdq android 2>/dev/null || true
+            git pull -q --rebase --autostash origin main
+            python3 - "$V" "${{ inputs.build || '12' }}" "$SHA" <<'EOF'
+          import json, sys
+          v, b, sha = sys.argv[1:4]
+          f = "docs/update.json"
+          feed = json.load(open(f))
+          notes = (feed.get("app") or {}).get("notes", "")
+          feed["android"] = {"version": v, "build": int(b), "sha256": sha, "notes": notes,
+                             "url": f"https://github.com/${{ github.repository }}/releases/download/v{v}/Daimun-android-update.apk"}
+          json.dump(feed, open(f, "w"), indent=2)
+          EOF
+            git add docs/update.json
+            git diff --cached --quiet && break
+            git commit -q -m "Announce Da’imun $V to Android apps" && git push -q && break
+            sleep 10
+          done

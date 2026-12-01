@@ -8,10 +8,14 @@
   // Inside the Mac app (WKWebView), the Windows app (WebView2) or the Linux app (Electron, which speaks
   // the Windows bridge); alarms then fire natively.
   const MAC = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.istiqamah);
-  const WIN = !MAC && !!(window.chrome && window.chrome.webview);
-  const NATIVE = MAC || WIN;
+  // The Android app adds window.DaimunAndroid (its own bridge).
+  const ANDROID = !MAC && !!(window.DaimunAndroid && window.DaimunAndroid.postMessage);
+  const WIN = !MAC && !ANDROID && !!(window.chrome && window.chrome.webview);
+  const NATIVE = MAC || WIN || ANDROID;
   const LINUX = WIN && !!window.__DAIMUN_LINUX__;
-  const OS_NAME = MAC ? 'Mac' : LINUX ? 'Linux' : 'Windows';
+  const OS_NAME = MAC ? 'Mac' : ANDROID ? 'Android' : LINUX ? 'Linux' : 'Windows';
+  // The phone plans its alarms a week ahead, since the app may not be opened every day.
+  const DAYS_AHEAD = ANDROID ? 6 : 1;
   // Published as a claude.ai page: a locked-down frame (no print, downloads only through the
   // platform, no system notifications), and `confirm()` is unavailable.
   const HOSTED = !NATIVE && !!(window.claude && typeof window.claude.use === 'function');
@@ -19,6 +23,7 @@
   const MAC_URL = 'https://github.com/zaytage/daimun/releases/latest/download/Daimun-mac.zip'; // always the newest Mac app
   const WIN_URL = 'https://github.com/zaytage/daimun/releases/latest/download/Daimun-windows.zip'; // always the newest Windows app
   const LINUX_URL = 'https://github.com/zaytage/daimun/releases/latest/download/Daimun-linux.AppImage'; // always the newest Linux app
+  const ANDROID_URL = 'https://github.com/zaytage/daimun/releases/latest/download/Daimun-android.apk'; // always the newest Android app
   const MIN = 60000, HOUR = 60 * MIN;
   const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   const TIMES = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -209,6 +214,7 @@
   function loadState() {
     let raw = null;
     if (window.__ISTIQAMAH_DATA__ && typeof window.__ISTIQAMAH_DATA__ === 'object') raw = window.__ISTIQAMAH_DATA__;
+    else if (ANDROID) { try { const a = JSON.parse(window.DaimunAndroid.initialData()); if (a && typeof a === 'object') raw = a; } catch (e) { /* use the browser copy */ } }
     if (!raw) { try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { raw = null; } }
     const s = raw && typeof raw === 'object' ? raw : {};
     return { settings: merge(clone(DEFAULTS), s.settings || {}), days: s.days && typeof s.days === 'object' ? s.days : {} };
@@ -222,6 +228,7 @@
     try {
       if (MAC) window.webkit.messageHandlers.istiqamah.postMessage(JSON.stringify(msg));
       else if (WIN) window.chrome.webview.postMessage(JSON.stringify(msg));
+      else if (ANDROID) window.DaimunAndroid.postMessage(JSON.stringify(msg));
     } catch (e) { /* not native */ }
   }
 
@@ -359,7 +366,7 @@
     if (!S.place) return [];
     const out = [];
     const today = new Date(nowMs);
-    for (let off = -1; off <= 1; off++) {
+    for (let off = -1; off <= DAYS_AHEAD; off++) {
       const date = addDays(today, off), key = dateKey(date), t = timesFor(date), day = getDay(key), fri = isFriday(date);
       const nag = Math.max(5, A.nagMinutes || 10) * MIN;
 
@@ -687,7 +694,8 @@
 
   // ------------------------------------------------------------------ toasts
   function showToast(e) {
-    if (NATIVE) { post({ type: 'show', event: e }); return; }
+    // On the phone, a message shows inside the app while it's open, and as a notification otherwise.
+    if (NATIVE && !(ANDROID && !document.hidden)) { post({ type: 'show', event: e }); return; }
     const wrap = $('#toasts');
     const old = wrap.querySelector(`[data-id="${CSS.escape(e.id)}"]`);
     if (old) old.remove();
@@ -1138,10 +1146,28 @@
       const file = new File([blob], name, { type: 'image/png' });
       if (!NATIVE && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: SHARE_CAPTION }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (ANDROID) { post({ type: 'saveImage', data: c.toDataURL('image/png').split(',')[1], filename: name, text: SHARE_CAPTION }); return; } // the share sheet, with the caption
     if (MAC) post({ type: 'saveImage', data: c.toDataURL('image/png').split(',')[1], filename: name });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
     showToast({ id: 'card-' + Date.now(), kind: 'info', title: 'Status card saved', body: 'Post it on your WhatsApp status. Here’s a caption to go with it:', tr: SHARE_CAPTION, actions: [{ id: 'copy-caption', label: 'Copy caption', primary: true }, { id: 'dismiss', label: 'Close' }], sticky: true, autoClose: 60 });
   }
+
+  // ---- Android: what the phone must allow so the adhan reaches you every time.
+  const PHONE_CHECKS = [
+    ['notifications', 'Notifications', 'so the adhan and reminders can show'],
+    ['exactAlarms', 'Alarms & reminders', 'so the adhan comes at the exact minute'],
+    ['fullScreen', 'Full-screen alarms', 'so the adhan opens over the lock screen'],
+    ['battery', 'No battery limits', 'so the phone doesn’t silence Da’imun to save power'],
+  ];
+  const STRICT_MAKERS = /tecno|infinix|itel|xiaomi|redmi|poco|oppo|realme|vivo|huawei|honor|oneplus|transsion/i;
+  function phoneSetupHtml(all) {
+    const a = nativeInfo.android;
+    if (!a) return '';
+    const rows = PHONE_CHECKS.filter(([k]) => all || !a[k]).map(([k, name, why]) => `<li class="${a[k] ? 'ok' : ''}"><span>${a[k] ? '✓' : '!'}</span><div><b>${esc(name)}</b><small>${esc(why)}</small></div>${a[k] ? '' : `<button type="button" class="btn sm primary" data-act="phone-fix" data-what="${k}">Allow</button>`}</li>`).join('');
+    const maker = STRICT_MAKERS.test(a.maker || '') ? `<p class="hint">On ${esc(a.maker)} phones, also turn on <b>Auto-start</b> (or “Allow background activity”) for Da’imun in its app settings. <button type="button" class="linkbtn" data-act="phone-fix" data-what="app">Open app settings</button></p>` : '';
+    return `<ul class="phone-setup">${rows}</ul>${all ? maker : ''}`;
+  }
+  const phoneNeedsSetup = () => ANDROID && nativeInfo.android && PHONE_CHECKS.some(([k]) => !nativeInfo.android[k]);
 
   function renderBanner() {
     const S = state.settings, parts = [];
@@ -1155,6 +1181,7 @@
         ${NATIVE || HOSTED ? '' : '<button class="btn secondary" data-act="use-location">Use my location</button>'}</div>
         <p class="hint">Everything stays on this device. Nothing is uploaded.</p></section>`);
     } else {
+      if (phoneNeedsSetup()) parts.push(`<div class="notice"><div><b>Finish setting up your phone</b> so the adhan reaches you at every prayer, even when the phone is locked.${phoneSetupHtml(false)}</div></div>`);
       if (excusedNow()) parts.push('<div class="notice"><span>🌸 <b>Excused days are on.</b> Your prayers are marked for you, the adhan is resting and your streak is safe.</span><button class="btn sm primary" data-act="excused-off">I’m praying again</button></div>');
       if (travelOffer) parts.push(`<div class="notice"><span>You seem to be in <b>${esc(travelOffer.place.short)}</b>, about ${fmtNum(travelOffer.away)} km from ${esc(placeShort(S.place))}. Use its prayer times?</span><button class="btn sm primary" data-act="travel-yes">Use ${esc(travelOffer.place.short)}</button><button class="btn sm secondary" data-act="travel-no">Keep ${esc(placeShort(S.place))}</button></div>`);
       else if (canLocate() && !S.travel && !S.travelAsked) parts.push('<div class="notice"><span><b>Travelling?</b> Da’imun can notice when you’re in another city and offer its prayer times. Your location stays on this device.</span><button class="btn sm primary" data-act="travel-on">Turn on</button><button class="btn sm ghost" data-act="travel-later">No thanks</button></div>');
@@ -1562,7 +1589,7 @@
           ${HOSTED ? '<p class="hint">On this page the alarm appears while the page is open in a tab. The Mac app can also call you when it\'s closed.</p>' : ''}
           ${HOSTED ? '' : NATIVE ? `<label class="field"><span>How firm</span><select data-set="alarm.style">${opt('fullscreen', 'Full screen until I mark it', A.style)}${opt('popup', 'Floating window', A.style)}${opt('notification', 'Corner notification', A.style)}</select></label>` : '<p class="hint">In the browser the alarm appears inside Da’imun, plus a system notification when it is in the background.</p>'}
           <label class="field"><span>Sound</span><select data-set="alarm.sound">${opt('adhan', 'Adhan', A.sound)}${opt('chime', 'Gentle chime', A.sound)}${opt('silent', 'Silent', A.sound)}</select></label>
-          <label class="field"><span>Adhan</span><select data-set="alarm.adhan">${ADHANS.filter((a) => a.id !== 'fajr').map((a) => opt(a.id, `${a.name}, ${a.detail}`, A.adhan)).join('')}${opt('custom', 'My own recording', A.adhan)}</select></label>
+          <label class="field"><span>Adhan</span><select data-set="alarm.adhan">${ADHANS.filter((a) => a.id !== 'fajr').map((a) => opt(a.id, `${a.name}, ${a.detail}`, A.adhan)).join('')}${ANDROID ? '' : opt('custom', 'My own recording', A.adhan)}</select></label>
           <label class="field"><span>For Fajr</span><select data-set="alarm.fajrAdhan">${opt('fajr', 'Fajr adhan, with "prayer is better than sleep"', A.fajrAdhan)}${opt('same', 'The same adhan as the other prayers', A.fajrAdhan)}</select></label>
           <div class="row end"><button type="button" class="btn sm ghost" data-sa="preview" data-p="dhuhr">▶ Play adhan</button><button type="button" class="btn sm ghost" data-sa="preview" data-p="fajr">▶ Play Fajr</button><button type="button" class="btn sm ghost" data-sa="stop">■ Stop</button></div>
           ${A.adhan === 'custom' ? `<div class="field"><span>My recording</span><div class="row">${adhanControl()}</div></div>` : ''}
@@ -1618,7 +1645,8 @@
           <ul class="custom-list">${(S.custom || []).map((c) => `<li><span>${esc(c.label)}</span><button type="button" class="btn sm ghost" data-sa="custom-del" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.label)}">Remove</button></li>`).join('')}</ul>
           <div class="row"><input id="custom-new" maxlength="40" placeholder="e.g. Sadaqah"><button type="button" class="btn sm secondary" data-sa="custom-add">Add</button></div>
         </section>
-        ${NATIVE ? `<section><h3>${OS_NAME}</h3><label class="toggle"><input type="checkbox" data-native="login" ${nativeInfo.login ? 'checked' : ''}><span class="switch" aria-hidden="true"></span><span>${MAC || LINUX ? 'Open Da’imun when I log in' : 'Start Da’imun with Windows'}</span></label>${nativeInfo.version ? `<p class="hint">Version ${esc(nativeInfo.version)}. Da’imun updates itself.</p>` : ''}</section>` : ''}
+        ${ANDROID ? `<section><h3>Phone setup</h3>${phoneSetupHtml(true)}${nativeInfo.version ? `<p class="hint">Version ${esc(nativeInfo.version)}. Da’imun updates itself.</p>` : ''}</section>` : ''}
+        ${NATIVE && !ANDROID ? `<section><h3>${OS_NAME}</h3><label class="toggle"><input type="checkbox" data-native="login" ${nativeInfo.login ? 'checked' : ''}><span class="switch" aria-hidden="true"></span><span>${MAC || LINUX ? 'Open Da’imun when I log in' : 'Start Da’imun with Windows'}</span></label>${nativeInfo.version ? `<p class="hint">Version ${esc(nativeInfo.version)}. Da’imun updates itself.</p>` : ''}</section>` : ''}
         <section><h3>Your data</h3>
           <p class="hint">Everything is stored on this device only${HOSTED ? ', in this browser' : ''}. Save a backup now and then, and to move your chart to another device.</p>
           <div class="row"><button type="button" class="btn sm secondary" data-sa="export">Save backup</button>
@@ -1633,7 +1661,7 @@
             <li>Place names and coordinates: GeoNames (geonames.org), CC BY 4.0.</li>
             <li>Prayer times use the astronomical method published by PrayTimes.org.</li></ul>
         </section>
-        ${shareUrl() ? '<section><h3>Share</h3><p class="hint">Send Da’imun to family and friends. Each person keeps their own private chart.</p><button type="button" class="btn sm primary" data-sa="share">Share link</button>' + (NATIVE ? '' : '<p class="hint">For the full-screen adhan even when this page is closed, get the app: <a href="' + MAC_URL + '" target="_blank" rel="noopener">Mac</a> · <a href="' + WIN_URL + '" target="_blank" rel="noopener">Windows</a> · <a href="' + LINUX_URL + '" target="_blank" rel="noopener">Linux</a>. It keeps itself up to date.</p>') + '</section>' : ''}
+        ${shareUrl() ? '<section><h3>Share</h3><p class="hint">Send Da’imun to family and friends. Each person keeps their own private chart.</p><button type="button" class="btn sm primary" data-sa="share">Share link</button>' + (NATIVE ? '' : '<p class="hint">For the full-screen adhan even when this page is closed, get the app: <a href="' + MAC_URL + '" target="_blank" rel="noopener">Mac</a> · <a href="' + WIN_URL + '" target="_blank" rel="noopener">Windows</a> · <a href="' + LINUX_URL + '" target="_blank" rel="noopener">Linux</a> · <a href="' + ANDROID_URL + '" target="_blank" rel="noopener">Android</a>. It keeps itself up to date.</p>') + '</section>' : ''}
       </div></div>`;
     const body = dlg.querySelector('.settings-body');
     if (body) body.scrollTop = prevScroll;
@@ -1774,7 +1802,7 @@
   function exportData() {
     const data = JSON.stringify({ app: 'daimun', v: 1, exported: new Date().toISOString(), settings: state.settings, days: state.days }, null, 2);
     const filename = `daimun-backup-${todayKey()}.json`;
-    if (MAC) { post({ type: 'export', data, filename }); return; }
+    if (MAC || ANDROID) { post({ type: 'export', data, filename }); return; }
     if (HOSTED) {
       window.claude.use('downloads').then((dl) => {
         if (!dl) { info("Saving files isn't available here. Open Da’imun in a browser to save a backup."); return; }
@@ -1826,7 +1854,7 @@
     info('Link copied. Paste it to share.');
   }
   function copyText(s) {
-    if (MAC) { post({ type: 'copy', text: s }); return; }
+    if (MAC || ANDROID) { post({ type: 'copy', text: s }); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {});
   }
 
@@ -1910,6 +1938,7 @@
       case 'use-location': useMyLocation(); break;
       case 'travel-yes': acceptTravel(); break;
       case 'excused-on': startExcused(); break;
+      case 'phone-fix': post({ type: 'androidFix', what: el.dataset.what }); break;
       case 'excused-off': endExcused(); break;
       case 'share-card': shareCard(); break;
       case 'travel-no': declineTravel(); break;
@@ -1971,7 +2000,7 @@
     nativeAction(action, event) { handleEventAction(action, event); },
     pushSchedule() { tick(); rebuildSchedule(); if (tab === 'today') renderHero(); },
     useCustomAdhan() { state.settings.alarm.adhan = 'custom'; state.settings.alarm.sound = 'adhan'; commit(); flush(); if ($('#settings').open) renderSettings(); },
-    setNativeInfo(i) { nativeInfo = Object.assign(nativeInfo, i || {}); if ($('#settings').open) renderSettings(); },
+    setNativeInfo(i) { nativeInfo = Object.assign(nativeInfo, i || {}); if ($('#settings').open) renderSettings(); if (tab === 'today') renderBanner(); },
     testAlarm() { testAlarm(); },
     openSettings() { openSettings(); },
     showToday() { viewKey = todayKey(); setTab('today'); },

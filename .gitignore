@@ -5,3 +5,9 @@ docs.tmp/
 .claude/
 win/bin/
 win/obj/
+.secrets/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties

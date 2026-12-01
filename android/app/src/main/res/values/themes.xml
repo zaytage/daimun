@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Daimun" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/daimun_bg</item>
+        <item name="android:statusBarColor">@color/daimun_dark</item>
+        <item name="android:navigationBarColor">@color/daimun_bg</item>
+    </style>
+    <style name="Theme.Daimun.Alert" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/daimun_alert</item>
+        <item name="android:statusBarColor">@color/daimun_alert</item>
+        <item name="android:navigationBarColor">@color/daimun_alert</item>
+    </style>
+    <color name="daimun_bg">#f4f0e6</color>
+    <color name="daimun_dark">#0f4d45</color>
+    <color name="daimun_alert">#082824</color>
+</resources>
