@@ -1,17 +1,17 @@
 {
   "app": {
-    "version": "1.5.0",
-    "build": 12,
-    "sha256": "0a8a9c5ff1c0180d18b9c5759322a450bd31202e339a3aa85d584e3d5e5045ff",
-    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-mac-update.zip"
+    "version": "1.5.2",
+    "build": 13,
+    "sha256": "d646800b47e2696e710ca8458b59ec991e618a4f9e972c609d2d880f4e3360b7",
+    "notes": "Updates now arrive even on internet connections that block GitHub\u2019s website, and the WhatsApp status card button works in the Mac app.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.2/Daimun-mac-update.zip"
   },
   "windows": {
-    "version": "1.5.0",
-    "build": 12,
-    "sha256": "16e98452d46bb185e78df05eb9fcd9a02983cd1a705dce839af3096f007fdc57",
-    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-windows-update.zip"
+    "version": "1.5.2",
+    "build": 13,
+    "sha256": "ee941b66cc735abf9489cc68548720759baca838b1d3b98113d55d6786fe1bcb",
+    "notes": "Updates now arrive even on internet connections that block GitHub\u2019s website, and the WhatsApp status card button works in the Mac app.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.2/Daimun-windows-update.zip"
   },
   "linux": {
     "version": "1.5.0",
