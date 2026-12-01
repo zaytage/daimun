@@ -8,7 +8,9 @@ import Network
 /// swaps the app bundle and reopens it.
 @MainActor
 final class Updater: NSObject {
-    static let feedURL = URL(string: "https://zaytage.github.io/daimun/update.json")!
+    /// Some internet providers block github.io, so the same file is also read from raw.githubusercontent.com.
+    static let feedURLs = [URL(string: "https://zaytage.github.io/daimun/update.json")!,
+                           URL(string: "https://raw.githubusercontent.com/zaytage/daimun/main/docs/update.json")!]
 
     struct Feed: Decodable {
         struct App: Decodable {
@@ -68,10 +70,7 @@ final class Updater: NSObject {
         Task {
             defer { self.checking = false }
             do {
-                var req = URLRequest(url: Self.feedURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-                req.setValue("Daimun/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-                let (data, _) = try await URLSession.shared.data(for: req)
-                let feed = try JSONDecoder().decode(Feed.self, from: data)
+                let feed = try await fetchFeed()
                 guard feed.app.build > currentBuild else {
                     if userInitiated { tell("Da’imun is up to date", "You have the latest version, \(currentVersion).") }
                     return
@@ -85,6 +84,20 @@ final class Updater: NSObject {
                 if userInitiated { tell("Couldn't check for updates", error.localizedDescription) }
             }
         }
+    }
+
+    /// The first address that answers with a valid feed.
+    private func fetchFeed() async throws -> Feed {
+        var lastError: Error = URLError(.cannotConnectToHost)
+        for url in Self.feedURLs {
+            do {
+                var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+                req.setValue("Daimun/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+                let (data, _) = try await URLSession.shared.data(for: req)
+                return try JSONDecoder().decode(Feed.self, from: data)
+            } catch { lastError = error }
+        }
+        throw lastError
     }
 
     private func download(_ info: Feed.App) async throws {

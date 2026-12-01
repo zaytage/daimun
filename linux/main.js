@@ -12,7 +12,8 @@ const { pathToFileURL } = require('url');
 const pkg = require('./package.json');
 const VERSION = pkg.version;
 const BUILD = Number(pkg.daimunBuild) || 0;
-const FEED = 'https://zaytage.github.io/daimun/update.json';
+// Some internet providers block github.io, so the same file is also read from raw.githubusercontent.com.
+const FEEDS = ['https://zaytage.github.io/daimun/update.json', 'https://raw.githubusercontent.com/zaytage/daimun/main/docs/update.json'];
 const WEB = path.join(__dirname, 'web');
 const ORIGIN = 'app://daimun';
 const has = (flag) => process.argv.includes(flag);
@@ -281,9 +282,17 @@ const updater = {
     if (this.checking) return;
     this.checking = true;
     try {
-      const res = await net.fetch(`${FEED}?t=${Date.now()}`, { headers: { 'User-Agent': `Daimun/${VERSION}` }, cache: 'no-store' });
-      if (!res.ok) throw new Error(`The update server answered ${res.status}.`);
-      const info = (await res.json()).linux;
+      let feed = null, lastErr = null;
+      for (const url of FEEDS) {
+        try {
+          const res = await net.fetch(`${url}?t=${Date.now()}`, { headers: { 'User-Agent': `Daimun/${VERSION}` }, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+          if (!res.ok) throw new Error(`The update server answered ${res.status}.`);
+          feed = await res.json();
+          break;
+        } catch (e) { lastErr = e; }
+      }
+      if (!feed) throw lastErr || new Error("The update feed couldn't be reached.");
+      const info = feed.linux;
       if (!info || !(Number(info.build) > BUILD)) { if (userInitiated) tell('Da’imun is up to date', `You have the latest version, ${VERSION}.`); return; }
       if (!process.env.APPIMAGE) { if (userInitiated) tell(`Version ${info.version} is available`, 'Download it again from zaytage.github.io/daimun.'); return; }
       const dl = await net.fetch(info.url);
