@@ -60,6 +60,60 @@
     dua: { counter: null, title: 'A moment for dua', ar: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', tr: 'Rabbana atina fid-dunya hasanah, wa fil-akhirati hasanah, wa qina ʿadhaban-nar', body: 'The dua the Prophet ﷺ made most often. (Bukhari) Pause and ask Allah for what you need.' },
   };
   const NUDGE_ORDER = ['salawat', 'istighfar', 'salawat', 'tasbih', 'salawat', 'tahlil', 'salawat', 'dua', 'salawat', 'hawqala', 'salawat', 'baqiyat'];
+  // Duas and dhikr with depth, shown between the counted reminders. Each has its source.
+  const DUAS = [
+    { title: 'Make me one who keeps up the prayer', ar: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِن ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ', tr: 'My Lord, make me one who establishes prayer, and from my descendants. Our Lord, accept my prayer.', body: 'The dua of Ibrahim (Ibrahim 14:40).' },
+    { title: 'Keep my heart firm', ar: 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', tr: 'O Turner of hearts, keep my heart firm upon Your religion.', body: 'The dua the Prophet ﷺ made most often, Umm Salamah said. (Tirmidhi)' },
+    { title: 'Help me to remember You', ar: 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', tr: 'O Allah, help me to remember You, to thank You, and to worship You well.', body: 'The Prophet ﷺ told Muʿadh never to leave it after any prayer. (Abu Dawud, Nasaʾi)' },
+    { title: 'The dua of Yunus', ar: 'لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ', tr: 'There is no god but You. Glory be to You. I have been among the wrongdoers.', body: 'Said in the darkness of the whale (Al-Anbiya 21:87). No Muslim calls with it except that Allah answers him. (Tirmidhi)' },
+    { title: 'Do not let our hearts swerve', ar: 'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ الْوَهَّابُ', tr: 'Our Lord, do not let our hearts swerve after You have guided us, and grant us mercy from Yourself. You are the Giver.', body: 'Aal Imran 3:8.' },
+    { title: 'Expand my chest', ar: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', tr: 'My Lord, expand my chest for me and make my task easy for me.', body: 'The dua of Musa before facing Pharaoh (Ta-Ha 20:25–26). A good one before a hard meeting or task.' },
+    { title: 'Increase me in knowledge', ar: 'رَبِّ زِدْنِي عِلْمًا', tr: 'My Lord, increase me in knowledge.', body: 'The only thing Allah told His Prophet ﷺ to ask for more of (Ta-Ha 20:114).' },
+    { title: 'You love to pardon', ar: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', tr: 'O Allah, You are the Pardoner and You love to pardon, so pardon me.', body: 'What the Prophet ﷺ taught Aisha to say on Laylat al-Qadr. (Tirmidhi)' },
+    { title: 'Guidance, piety, chastity, sufficiency', ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى', tr: 'O Allah, I ask You for guidance, piety, chastity and sufficiency.', body: 'Four words that cover a whole life. (Muslim)' },
+    { title: 'Do not leave me to myself', ar: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ', tr: 'O Ever-Living, O Sustainer, by Your mercy I seek help. Set right all my affairs, and do not leave me to myself even for the blink of an eye.', body: 'Taught by the Prophet ﷺ to Fatimah for morning and evening. (Nasaʾi, Hakim)' },
+    { title: 'Against worry and grief', ar: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ', tr: 'O Allah, I seek refuge in You from worry and grief, from helplessness and laziness, from miserliness and cowardice, from the burden of debt and from being overpowered by men.', body: 'The Prophet ﷺ often said it. (Bukhari)' },
+    { title: 'Beneficial knowledge, good provision', ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا', tr: 'O Allah, I ask You for beneficial knowledge, good provision, and deeds that are accepted.', body: 'The Prophet ﷺ said it after Fajr. A dua for every working day. (Ibn Majah)' },
+    { title: 'Make it easy', ar: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا', tr: 'O Allah, nothing is easy except what You make easy, and You make the difficult easy if You will.', body: 'For the task in front of you right now. (Ibn Hibban)' },
+    { title: 'Turn our hearts to Your obedience', ar: 'اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ', tr: 'O Allah, Director of hearts, direct our hearts to Your obedience.', body: 'Muslim.' },
+    { title: 'Set right my religion, my world, my hereafter', ar: 'اللَّهُمَّ أَصْلِحْ لِي دِينِيَ الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي', tr: 'O Allah, set right my religion, which is the safeguard of my affairs; set right my world, in which is my living; and set right my hereafter, to which is my return.', body: 'Muslim.' },
+    { title: 'I have wronged myself', ar: 'اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ، وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ', tr: 'O Allah, I have wronged myself greatly, and none forgives sins but You. So forgive me with forgiveness from You, and have mercy on me. You are the Forgiving, the Merciful.', body: 'Taught by the Prophet ﷺ to Abu Bakr to say in his prayer. (Bukhari, Muslim)' },
+    { title: 'Keep Your blessings with me', ar: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ زَوَالِ نِعْمَتِكَ، وَتَحَوُّلِ عَافِيَتِكَ، وَفُجَاءَةِ نِقْمَتِكَ، وَجَمِيعِ سَخَطِكَ', tr: 'O Allah, I seek refuge in You from the loss of Your blessings, the change of Your protection, the suddenness of Your punishment, and all of Your displeasure.', body: 'Muslim.' },
+    { title: 'Pardon and wellbeing', ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ', tr: 'O Allah, I ask You for pardon and wellbeing in this world and the next.', body: 'Nothing is given better than wellbeing after certainty, the Prophet ﷺ said. (Abu Dawud, Ibn Majah)' },
+    { title: 'Content with Allah', ar: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا', tr: 'I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad ﷺ as my Prophet.', body: 'Whoever says it, Paradise is due to him. (Abu Dawud)' },
+    { title: 'Beautify my character', ar: 'اللَّهُمَّ كَمَا أَحْسَنْتَ خَلْقِي فَأَحْسِنْ خُلُقِي', tr: 'O Allah, as You have made my form beautiful, make my character beautiful too.', body: 'Ahmad.' },
+    { title: 'Forgive us and our brothers', ar: 'رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِّلَّذِينَ آمَنُوا', tr: 'Our Lord, forgive us and our brothers who preceded us in faith, and put no resentment in our hearts toward those who believe.', body: 'Al-Hashr 59:10.' },
+    { title: 'For your parents', ar: 'رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا', tr: 'My Lord, have mercy on them as they raised me when I was small.', body: 'Al-Isra 17:24. Say it for your mother and father now.' },
+    { title: 'Coolness of our eyes', ar: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', tr: 'Our Lord, grant us from our spouses and children the coolness of our eyes, and make us leaders of the God-fearing.', body: 'Al-Furqan 25:74.' },
+    { title: 'In need of any good', ar: 'رَبِّ إِنِّي لِمَا أَنزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ', tr: 'My Lord, I am in need of whatever good You send down to me.', body: 'Musa, alone and tired in Madyan, said it, and Allah opened every door for him (Al-Qasas 28:24).' },
+    { title: 'Grant us patience', ar: 'رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا', tr: 'Our Lord, pour patience upon us and make our feet firm.', body: 'Al-Baqarah 2:250.' },
+    { title: 'Allah is enough for me', ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', tr: 'Allah is enough for me. There is no god but Him. In Him I trust, and He is the Lord of the Mighty Throne.', body: 'At-Tawbah 9:129.' },
+    { title: 'Enough for us is Allah', ar: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', tr: 'Allah is enough for us, and He is the best Disposer of affairs.', body: 'Said by Ibrahim when thrown into the fire, and by the Prophet ﷺ when told the enemy had gathered. (Bukhari)' },
+    { title: 'Forgive and have mercy', ar: 'رَّبِّ اغْفِرْ وَارْحَمْ وَأَنتَ خَيْرُ الرَّاحِمِينَ', tr: 'My Lord, forgive and have mercy, for You are the best of those who show mercy.', body: 'The last verse of Al-Muʾminun (23:118).' },
+    { title: 'Inspire me to be grateful', ar: 'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ', tr: 'My Lord, inspire me to thank You for the favour You have given me and my parents, and to do good that pleases You.', body: 'The dua of Sulayman (An-Naml 27:19).' },
+    { title: 'Guide us rightly', ar: 'رَبَّنَا آتِنَا مِن لَّدُنكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا', tr: 'Our Lord, grant us mercy from Yourself and set right our affair for us.', body: 'The dua of the young men of the cave (Al-Kahf 18:10).' },
+    { title: 'Perfect our light', ar: 'رَبَّنَا أَتْمِمْ لَنَا نُورَنَا وَاغْفِرْ لَنَا ۖ إِنَّكَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', tr: 'Our Lord, perfect our light for us and forgive us. You are able to do all things.', body: 'What the believers will say on the Day of Judgement (At-Tahrim 66:8).' },
+    { title: 'Accept from us', ar: 'رَبَّنَا تَقَبَّلْ مِنَّا ۖ إِنَّكَ أَنتَ السَّمِيعُ الْعَلِيمُ', tr: 'Our Lord, accept from us. You are the All-Hearing, the All-Knowing.', body: 'Ibrahim and Ismaʿil, while raising the Kaʿbah (Al-Baqarah 2:127). Say it for today’s deeds.' },
+    { title: 'If we forget or make mistakes', ar: 'رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا', tr: 'Our Lord, do not take us to task if we forget or make a mistake.', body: 'Al-Baqarah 2:286.' },
+    { title: 'We have wronged ourselves', ar: 'رَبَّنَا ظَلَمْنَا أَنفُسَنَا وَإِن لَّمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ', tr: 'Our Lord, we have wronged ourselves. If You do not forgive us and have mercy on us, we will surely be among the losers.', body: 'The dua of Adam and Hawwa (Al-Aʿraf 7:23).' },
+    { title: 'With the righteous', ar: 'رَبَّنَا فَاغْفِرْ لَنَا ذُنُوبَنَا وَكَفِّرْ عَنَّا سَيِّئَاتِنَا وَتَوَفَّنَا مَعَ الْأَبْرَارِ', tr: 'Our Lord, forgive us our sins, remove our misdeeds, and take our souls with the righteous.', body: 'Aal Imran 3:193.' },
+    { title: 'Paradise, and refuge from the Fire', ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ', tr: 'O Allah, I ask You for Paradise and I seek refuge in You from the Fire.', body: 'Short, and enough. (Abu Dawud)' },
+    { title: 'The master of seeking forgiveness', ar: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', tr: 'O Allah, You are my Lord, there is no god but You. You created me and I am Your servant, keeping Your covenant as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.', body: 'Sayyid al-Istighfar. Whoever says it with conviction and dies that day is among the people of Paradise. (Bukhari)' },
+    { title: 'Peace after the prayer', ar: 'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ', tr: 'O Allah, You are Peace and from You is peace. Blessed are You, O Owner of majesty and honour.', body: 'What the Prophet ﷺ said after every prayer. (Muslim)' },
+    { title: 'When harm touches you', ar: 'أَنِّي مَسَّنِيَ الضُّرُّ وَأَنتَ أَرْحَمُ الرَّاحِمِينَ', tr: 'Harm has touched me, and You are the Most Merciful of the merciful.', body: 'The dua of Ayyub after years of illness (Al-Anbiya 21:83).' },
+  ];
+  // More counted dhikr, mixed in with the ones above.
+  Object.assign(NUDGES, {
+    adadaKhalqihi: { counter: 'dhikr', count: 3, title: 'Heavier than a morning of dhikr', ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ', tr: 'Glory and praise be to Allah, as many as His creation, as much as pleases Him, the weight of His Throne and the ink of His words.', body: 'Said three times, it outweighs all Juwayriyah said from Fajr to mid-morning. (Muslim)' },
+    khafifatan: { counter: 'dhikr', count: 10, title: 'Light on the tongue, heavy on the scale', ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ', tr: 'SubhanAllahi wa bihamdihi, SubhanAllahil-ʿAzim', body: 'Two phrases beloved to the Most Merciful. (Bukhari, Muslim)' },
+    tahlilFull: { counter: 'dhikr', count: 10, title: 'Ten that free four', ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', tr: 'La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ʿala kulli shayʾin qadir', body: 'Said ten times, it is like freeing four slaves from the children of Ismaʿil. (Bukhari, Muslim)' },
+  });
+  const COUNTED = ['salawat', 'istighfar', 'salawat', 'tasbih', 'salawat', 'tahlil', 'khafifatan', 'salawat', 'hawqala', 'istighfar', 'salawat', 'baqiyat', 'tahlilFull', 'salawat', 'adadaKhalqihi'];
+  /** The k-th reminder of a day: counted dhikr and deeper duas take turns, so the same one rarely comes back within a week. */
+  function nudgeFor(dayNum, k) {
+    const j = dayNum * 7 + (k >> 1);
+    return k % 2 === 0 ? NUDGES[COUNTED[j % COUNTED.length]] : DUAS[j % DUAS.length];
+  }
 
   // Adhan recordings: openly licensed, trimmed and levelled for the app (credits in Settings).
   const ADHANS = [
@@ -87,6 +141,8 @@
     custom: [],
     pausedUntil: null,
     travel: false, travelAsked: false, travelNo: null, // the "are you travelling?" check
+    excused: [], // excused days: [{ from, to }] (to is null while on)
+    streaks: true, milestone: { n: 0, run: null }, badges: {},
   };
 
   // ------------------------------------------------------------------ helpers
@@ -307,7 +363,17 @@
       const date = addDays(today, off), key = dateKey(date), t = timesFor(date), day = getDay(key), fri = isFriday(date);
       const nag = Math.max(5, A.nagMinutes || 10) * MIN;
 
-      if (A.enabled && !isPaused(key)) {
+      const restDay = isExcusedDay(key);
+      if (A.enabled && !isPaused(key) && restDay) {
+        for (const p of PRAYERS) {
+          if (!t[p]) continue;
+          out.push({ id: `${key}:${p}:rest`, kind: 'nudge', dateKey: key, at: t[p], until: t[p] + 30 * MIN, title: `${prayerName(p, date)} time · a moment of dhikr`,
+            arabic: 'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ', tr: 'SubhanAllah, walhamdulillah, wa la ilaha illallah, wallahu akbar',
+            body: 'You are excused from salah today. Remembering Allah is still open to you, and it is beloved to Him.', sound: 'soft', autoClose: 120,
+            actions: [{ id: 'count:dhikr:10', label: 'Said it ×10', primary: true }, { id: 'dismiss', label: 'Later' }] });
+        }
+      }
+      if (A.enabled && !isPaused(key) && !restDay) {
         for (const p of PRAYERS) {
           if (day.p[p]) continue;
           const start = t[p], end = nagEnd(p, date), name = prayerName(p, date), group = `${key}:${p}`;
@@ -340,10 +406,11 @@
       if (R.nudges) {
         const from = clockAt(date, R.nudgeFrom), to = clockAt(date, R.nudgeTo), every = Math.max(15, R.nudgeEvery || 60) * MIN;
         const busy = PRAYERS.map((p) => t[p]).concat(PRAYERS.map((p) => t[p] - (A.preMinutes || 0) * MIN));
-        let i = Math.floor(date.getTime() / 86400000) * 3;
+        const dayNum = Math.floor(date.getTime() / 86400000);
+        let k = 0;
         for (let tt = from; tt <= to; tt += every) {
           if (busy.some((b) => Math.abs(tt - b) < 20 * MIN)) continue;
-          const n = NUDGES[NUDGE_ORDER[i++ % NUDGE_ORDER.length]];
+          const n = nudgeFor(dayNum, k++);
           out.push({ id: `${key}:nudge:${tt}`, kind: 'nudge', dateKey: key, at: tt, until: tt + 5 * MIN, title: n.title, arabic: n.ar, tr: n.tr, body: n.body,
             sound: 'soft', autoClose: 75,
             actions: n.counter ? [{ id: `count:${n.counter}:${n.count}`, label: `Said it ×${n.count}`, primary: true }, { id: 'dismiss', label: 'Later' }] : [{ id: 'dismiss', label: 'Ameen' }] });
@@ -363,8 +430,8 @@
       }
 
       const x = extraTimes(date);
-      if (R.ishraq && !day.n.ishraq && !day.off.ishraq) out.push(...sunnahEvents('ishraq', key, x));
-      if (R.duha && !day.n.duha && !day.off.duha) out.push(...sunnahEvents('duha', key, x));
+      if (R.ishraq && !restDay && !day.n.ishraq && !day.off.ishraq) out.push(...sunnahEvents('ishraq', key, x));
+      if (R.duha && !restDay && !day.n.duha && !day.off.duha) out.push(...sunnahEvents('duha', key, x));
       if (R.lastThird) {
         const nk = dateKey(new Date(x.lastThird));
         if (!getDay(nk).n.tahajjud) out.push({ id: `${key}:last-third`, kind: 'night', dateKey: nk, at: x.lastThird, until: timesFor(addDays(date, 1)).fajr,
@@ -434,6 +501,7 @@
       lastDay = todayKey();
       if (viewKey === yesterday) viewKey = lastDay;
       if (period.anchor === yesterday) period.anchor = lastDay;
+      fillExcused();
       rebuildSchedule();
       render();
     } else if (Math.floor(now / MIN) !== lastHeroMinute) {
@@ -541,6 +609,7 @@
       return;
     }
     if (action === 'travel:yes') { acceptTravel(); return; }
+    if (action === 'copy-caption') { copyText(SHARE_CAPTION); say('Caption copied. Paste it with your status.'); return; }
     if (action === 'travel:no') { declineTravel(); return; }
     if (action === 'snooze') { if (overlayEvent && overlayEvent.group === e.group) hideOverlay(); stopSound(); return; }
     if (e.test) {
@@ -651,9 +720,9 @@
     for (const b of document.querySelectorAll('[data-act="tab"]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     $('#btn-share').hidden = !shareUrl();
     if (tab === 'today') {
-      renderBanner(); renderHero(); renderDayNav(); renderSolat(); renderQuran(); renderExtras(); renderDhikr(); renderNote();
+      renderBanner(); renderHero(); renderStreaks(); renderDayNav(); renderSolat(); renderQuran(); renderExtras(); renderDhikr(); renderNote();
     } else {
-      renderProgress();
+      renderProgress(); renderJourney();
     }
     if (fid) { const el = document.querySelector(`[data-fid="${CSS.escape(fid)}"]`); if (el) el.focus({ preventScroll: true }); }
   }
@@ -869,6 +938,211 @@
     commit();
   }
 
+  // ------------------------------------------------------------------ excused days
+  // A sister on her period (or in nifas) is excused from salah: she is obeying Allah, not missing anything.
+  // One switch marks those days for her, rests the adhan, and keeps her streak safe. The app only ever says "excused".
+  const excusedRanges = () => (Array.isArray(state.settings.excused) ? state.settings.excused : (state.settings.excused = []));
+  const excusedNow = () => excusedRanges().some((r) => !r.to);
+  const isExcusedDay = (key) => excusedRanges().some((r) => key >= r.from && (!r.to || key <= r.to));
+  /** Write "excused" into each prayer of the excused days so far (also days the computer was off). */
+  function fillExcused() {
+    const tk = todayKey();
+    let changed = false;
+    for (const r of excusedRanges()) {
+      const end = r.to && r.to < tk ? r.to : tk;
+      for (let d = fromKey(r.from), k = r.from, n = 0; k <= end && n < 60; d = addDays(d, 1), k = dateKey(d), n++) {
+        const day = getDay(k, true);
+        for (const p of PRAYERS) if (!day.p[p]) { day.p[p] = 'excused'; changed = true; }
+      }
+    }
+    return changed;
+  }
+  function startExcused() {
+    const S = state.settings;
+    if (!excusedNow()) excusedRanges().push({ from: todayKey(), to: null });
+    S.excusedAsked = true;
+    fillExcused();
+    commit(); flush();
+    say('Excused days are on. Your prayers are marked for you, the adhan is resting, and your streak is safe.');
+  }
+  function endExcused() {
+    const tk = todayKey(), y = dateKey(addDays(fromKey(tk), -1)), now = Date.now(), today = fromKey(tk), d = getDay(tk, true), t = timesFor(today);
+    // Prayers whose time hasn't ended yet are yours to pray again; earlier ones today stay excused.
+    for (const p of PRAYERS) if (d.p[p] === 'excused' && t && realEnd(p, today) > now) delete d.p[p];
+    state.settings.excused = excusedRanges().map((r) => (r.to ? r : { from: r.from, to: y })).filter((r) => r.to >= r.from);
+    commit(); flush();
+    say('Welcome back. Your prayers and the adhan are back to normal.');
+  }
+
+  // ------------------------------------------------------------------ streaks
+  // "The most beloved deeds to Allah are the most consistent, even if small." (Bukhari, Muslim)
+  // A steady day: all five prayed (on time, late or qada). Excused days rest the streak without breaking it.
+  // One missed day a week is forgiven (the day of mercy), so one hard day doesn't undo weeks of effort.
+  const PRAYED = ['ontime', 'late', 'qada'];
+  function dayKind(key, tk) {
+    const d = getDay(key), sts = PRAYERS.map((p) => d.p[p]);
+    if (sts.every((s) => s === 'excused')) return 'rest';
+    if (sts.every((s) => PRAYED.includes(s) || s === 'excused')) return 'hit';
+    return key === tk ? 'open' : 'miss'; // today stays open: many fill in their chart at night
+  }
+  function fajrKind(key, tk) {
+    const s = getDay(key).p.fajr;
+    if (s === 'ontime') return 'hit';
+    if (s === 'excused') return 'rest';
+    return key === tk ? 'open' : 'miss';
+  }
+  function dhikrKind(key, tk) {
+    const goal = state.settings.goals.dhikr || 0, n = getDay(key).c.dhikr || 0;
+    if (goal > 0 && n >= goal) return 'hit';
+    return key === tk ? 'open' : 'miss';
+  }
+  /** Walk every day from the start: current run, best run, whether it's resting, and the day of mercy. */
+  function runOf(kindFn) {
+    const tk = todayKey(), sk = startKey();
+    let cur = 0, best = 0, lastMercy = -99, runStart = null, last = null, mercyKey = null, i = 0;
+    for (let d = fromKey(sk), k = sk; k <= tk; d = addDays(d, 1), k = dateKey(d), i++) {
+      const kind = kindFn(k, tk);
+      last = kind;
+      if (kind === 'hit') { if (!cur) runStart = k; cur++; best = Math.max(best, cur); }
+      else if (kind === 'miss') {
+        if (cur > 0 && i - lastMercy >= 7) { lastMercy = i; mercyKey = k; } // forgiven: the run holds
+        else { cur = 0; runStart = null; }
+      }
+    }
+    const mercyThisWeek = mercyKey && dateKey(addDays(fromKey(mercyKey), 6)) >= tk;
+    return { cur, best, resting: last === 'rest', runStart, mercyThisWeek: !!mercyThisWeek && cur > 0 };
+  }
+  function computeStreaks() { return { steady: runOf(dayKind), fajr: runOf(fajrKind), dhikr: runOf(dhikrKind) }; }
+
+  const MILESTONES = [
+    { n: 3, title: '3 steady days', ar: 'أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ', body: 'The most beloved deeds to Allah are the most consistent, even if small. (Bukhari, Muslim) This is how it starts.' },
+    { n: 7, title: 'A full week, all five prayers', ar: 'إِنَّ أَوَّلَ مَا يُحَاسَبُ بِهِ الْعَبْدُ يَوْمَ الْقِيَامَةِ مِنْ عَمَلِهِ صَلَاتُهُ', body: 'The first of a servant’s deeds to be judged on the Day of Resurrection is the prayer. (Tirmidhi, Abu Dawud) A week of it, alhamdulillah.' },
+    { n: 14, title: 'Two weeks steady', ar: 'الصَّلَوَاتُ الْخَمْسُ … كَفَّارَاتٌ لِمَا بَيْنَهُنَّ', body: 'The five prayers are an expiation for what comes between them, as long as major sins are avoided. (Muslim) Fourteen days of that mercy.' },
+    { n: 30, title: 'A month: Muhafiz', ar: 'وَالَّذِينَ هُمْ عَلَىٰ صَلَوَاتِهِمْ يُحَافِظُونَ', body: '“And those who carefully guard their prayers” (Al-Muʾminun 23:9). A whole month guarded. You earned the Muhafiz badge.' },
+    { n: 40, title: '40 days', ar: 'مَنْ صَلَّى لِلَّهِ أَرْبَعِينَ يَوْمًا فِي جَمَاعَةٍ يُدْرِكُ التَّكْبِيرَةَ الأُولَى كُتِبَتْ لَهُ بَرَاءَتَانِ', body: 'Whoever prays forty days for Allah in congregation, catching the first takbir, is granted two freedoms: from the Fire and from hypocrisy. (Tirmidhi) A goal for the next forty: in jamaʿah.' },
+    { n: 100, title: '100 steady days: Daʾim', ar: 'الَّذِينَ هُمْ عَلَىٰ صَلَاتِهِمْ دَائِمُونَ', body: '“Those who are constant in their prayer” (Al-Maʿarij 70:23). May Allah make you among the Daʾimun and accept it from you.' },
+  ];
+  const BADGES = [
+    { id: 'sabiq', name: 'Sabiq', ar: 'سَابِق', need: 7, of: 'fajr', what: 'Fajr on time, 7 days in a row', note: '“And the forerunners, the forerunners” (Al-Waqiʿah 56:10)' },
+    { id: 'dhakir', name: 'Dhakir', ar: 'ذَاكِر', need: 7, of: 'dhikr', what: 'Your dhikr goal, 7 days in a row', note: '“The men and women who remember Allah much” (Al-Ahzab 33:35)' },
+    { id: 'muhafiz', name: 'Muhafiz', ar: 'مُحَافِظ', need: 30, of: 'steady', what: '30 steady days', note: '“Those who carefully guard their prayers” (Al-Muʾminun 23:9)' },
+    { id: 'daim', name: 'Daʾim', ar: 'دَائِم', need: 100, of: 'steady', what: '100 steady days', note: '“Those who are constant in their prayer” (Al-Maʿarij 70:23)' },
+  ];
+  /** Celebrate a new milestone or badge once. Private: only you see them. */
+  function celebrate(st) {
+    const S = state.settings;
+    if (S.streaks === false) return;
+    const m = S.milestone || (S.milestone = { n: 0, run: null });
+    if (m.run !== st.steady.runStart) { m.run = st.steady.runStart; m.n = 0; }
+    const hit = MILESTONES.filter((x) => st.steady.cur >= x.n && x.n > m.n).pop();
+    let changed = false;
+    if (hit) {
+      m.n = hit.n; changed = true;
+      const ev = { id: `milestone-${hit.n}-${Date.now()}`, at: Date.now(), until: Date.now() + 12 * HOUR, kind: 'info', title: `🔥 ${hit.title}`, arabic: hit.ar, body: hit.body, actions: [{ id: 'dismiss', label: 'Alhamdulillah' }] };
+      if (NATIVE) post({ type: 'show', event: ev }); else showToast(Object.assign({ sticky: true }, ev));
+    }
+    const badges = S.badges || (S.badges = {});
+    for (const b of BADGES) {
+      if (badges[b.id] || st[b.of].best < b.need) continue;
+      badges[b.id] = todayKey(); changed = true;
+      if (b.id === 'muhafiz' && hit && hit.n === 30) continue; // the 30-day card already says it
+      say(`New badge: ${b.name}. ${b.what}.`);
+    }
+    if (changed) save();
+  }
+  let streakMemo = null;
+  function streaks() {
+    const sig = JSON.stringify([todayKey(), Math.floor(Date.now() / MIN), state.days[todayKey()], Object.keys(state.days).length, state.settings.excused, state.settings.goals.dhikr]);
+    if (!streakMemo || streakMemo.sig !== sig) streakMemo = { sig, v: computeStreaks() };
+    return streakMemo.v;
+  }
+  const dayWord = (n) => (n === 1 ? 'day' : 'days');
+
+  function renderStreaks() {
+    const el = $('#streaks'), S = state.settings;
+    if (!el) return;
+    if (!S.place || S.streaks === false) { el.hidden = true; return; }
+    const st = streaks();
+    celebrate(st);
+    el.hidden = false;
+    const s = st.steady;
+    const main = s.resting || excusedNow()
+      ? `<span class="streak main resting" title="Excused days rest your streak without breaking it">🌸 <b>${s.cur}</b> steady ${dayWord(s.cur)} · resting</span>`
+      : s.cur
+        ? `<span class="streak main" title="Days with all five prayers prayed">🔥 <b>${s.cur}</b> steady ${dayWord(s.cur)}</span>`
+        : `<span class="streak main start">🔥 Pray all five today to start your streak${s.best ? ` · your best is ${s.best}` : ''}</span>`;
+    el.innerHTML = `${main}
+      <span class="streak" title="Fajr prayed on time">🌅 Fajr on time <b>${st.fajr.cur}</b></span>
+      <span class="streak" title="Days you reached your dhikr goal of ${fmtNum(S.goals.dhikr)}">📿 Dhikr <b>${st.dhikr.cur}</b></span>
+      ${s.mercyThisWeek ? '<span class="streak mercy" title="One missed day a week is forgiven">Day of mercy used this week</span>' : ''}
+      ${excusedNow() ? '' : '<button class="linkbtn" data-act="excused-on">Excused days</button>'}`;
+  }
+
+  function renderJourney() {
+    const el = $('#journey'), S = state.settings;
+    if (!el) return;
+    if (!S.place || S.streaks === false) { el.hidden = true; return; }
+    el.hidden = false;
+    const st = streaks(), badges = S.badges || {};
+    const card = (icon, label, r, note) => `<div class="jstat"><span class="jicon" aria-hidden="true">${icon}</span><div><b>${r.cur}</b> <span>${label}</span><small>Best ${r.best}${note ? ' · ' + note : ''}</small></div></div>`;
+    el.innerHTML = `<div class="card-head"><h2>Your streaks</h2><span class="sub">Private to you</span></div>
+      <div class="jstats">
+        ${card(st.steady.resting || excusedNow() ? '🌸' : '🔥', 'steady days', st.steady, st.steady.resting || excusedNow() ? 'resting' : st.steady.mercyThisWeek ? 'day of mercy used' : '')}
+        ${card('🌅', 'Fajr on time', st.fajr)}
+        ${card('📿', 'dhikr goal days', st.dhikr)}
+      </div>
+      <div class="badges">${BADGES.map((b) => {
+        const got = badges[b.id], have = Math.min(b.need, st[b.of].best);
+        return `<div class="badge ${got ? 'got' : ''}" title="${esc(b.note)}"><span class="b-ar" lang="ar">${esc(b.ar)}</span><strong>${esc(b.name)}</strong><small>${esc(b.what)}</small>${got ? '<em>Earned</em>' : `<span class="b-bar"><i style="width:${Math.round((have / b.need) * 100)}%"></i></span><em>${have} of ${b.need}</em>`}</div>`;
+      }).join('')}</div>
+      <p class="hint">A steady day is all five prayers prayed, even late or qada. Excused days rest your streak without breaking it, and one missed day a week is forgiven.</p>
+      ${HOSTED ? '' : '<div class="row"><button class="btn sm primary" data-act="share-card">Make a WhatsApp status card</button><span class="hint">It invites people to Da’imun. It doesn’t show your numbers.</span></div>'}`;
+  }
+
+  // ------------------------------------------------------------------ status card to share
+  const SHARE_CAPTION = 'I’m building consistency in my salah, Quran and dhikr with Da’imun. It’s free, with no ads and no sign-up. Join me: https://zaytage.github.io/daimun/install.html';
+  function drawShareCard(icon) {
+    const W = 1080, H = 1920, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b3b35'); bg.addColorStop(1, '#062420');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 640, 40, W / 2, 640, 620);
+    glow.addColorStop(0, 'rgba(226,184,92,0.22)'); glow.addColorStop(1, 'rgba(226,184,92,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    if (icon) {
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 110, 250, 220, 220, 48) : g.rect(W / 2 - 110, 250, 220, 220); g.clip();
+      g.drawImage(icon, W / 2 - 110, 250, 220, 220); g.restore();
+    }
+    const sans = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    const arab = '"Geeza Pro", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#e2b85c'; g.font = `600 220px ${arab}`; g.fillText('دائمون', W / 2, 700);
+    g.fillStyle = '#ffffff'; g.font = `700 92px ${sans}`; g.fillText('Da’imun', W / 2, 860);
+    g.fillStyle = 'rgba(255,255,255,0.78)'; g.font = `400 46px ${arab}`; g.fillText('الَّذِينَ هُمْ عَلَىٰ صَلَاتِهِمْ دَائِمُونَ', W / 2, 1010);
+    g.font = `italic 400 40px ${sans}`; g.fillText('“those who are constant in their prayer” (70:23)', W / 2, 1080);
+    const lines = ['I’m building consistency in my', 'salah, Quran and dhikr.', 'Join me.'];
+    g.fillStyle = '#ffffff'; g.font = `600 58px ${sans}`;
+    lines.forEach((l, i) => g.fillText(l, W / 2, 1290 + i * 80));
+    g.fillStyle = '#e2b85c'; g.font = `600 44px ${sans}`; g.fillText('Free · no ads · no sign-up', W / 2, 1560);
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = `500 42px ${sans}`; g.fillText('zaytage.github.io/daimun', W / 2, 1720);
+    return c;
+  }
+  async function shareCard() {
+    const icon = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/icon-512.png'; });
+    const c = drawShareCard(icon), name = 'daimun-status.png';
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    if (!blob) { info("Couldn't make the picture. Please try again."); return; }
+    try {
+      const file = new File([blob], name, { type: 'image/png' });
+      if (!NATIVE && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: SHARE_CAPTION }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (MAC) post({ type: 'saveImage', data: c.toDataURL('image/png').split(',')[1], filename: name });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+    showToast({ id: 'card-' + Date.now(), kind: 'info', title: 'Status card saved', body: 'Post it on your WhatsApp status. Here’s a caption to go with it:', tr: SHARE_CAPTION, actions: [{ id: 'copy-caption', label: 'Copy caption', primary: true }, { id: 'dismiss', label: 'Close' }], sticky: true, autoClose: 60 });
+  }
+
   function renderBanner() {
     const S = state.settings, parts = [];
     if (!S.place) {
@@ -881,6 +1155,7 @@
         ${NATIVE || HOSTED ? '' : '<button class="btn secondary" data-act="use-location">Use my location</button>'}</div>
         <p class="hint">Everything stays on this device. Nothing is uploaded.</p></section>`);
     } else {
+      if (excusedNow()) parts.push('<div class="notice"><span>🌸 <b>Excused days are on.</b> Your prayers are marked for you, the adhan is resting and your streak is safe.</span><button class="btn sm primary" data-act="excused-off">I’m praying again</button></div>');
       if (travelOffer) parts.push(`<div class="notice"><span>You seem to be in <b>${esc(travelOffer.place.short)}</b>, about ${fmtNum(travelOffer.away)} km from ${esc(placeShort(S.place))}. Use its prayer times?</span><button class="btn sm primary" data-act="travel-yes">Use ${esc(travelOffer.place.short)}</button><button class="btn sm secondary" data-act="travel-no">Keep ${esc(placeShort(S.place))}</button></div>`);
       else if (canLocate() && !S.travel && !S.travelAsked) parts.push('<div class="notice"><span><b>Travelling?</b> Da’imun can notice when you’re in another city and offer its prayer times. Your location stays on this device.</span><button class="btn sm primary" data-act="travel-on">Turn on</button><button class="btn sm ghost" data-act="travel-later">No thanks</button></div>');
       if (isPaused(todayKey())) parts.push(`<div class="notice"><span>Solat alarms are paused${S.pausedUntil === 'forever' ? '' : ` until the end of ${esc(fromKey(S.pausedUntil).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }))}`}.</span><button class="btn sm secondary" data-act="resume">Resume</button></div>`);
@@ -1311,6 +1586,11 @@
           ${toggle('reminders.duaTimes', R.duaTimes, "Friday's last hour before Maghrib, for dua")}
           <div class="indent row"><button type="button" class="btn sm ghost" data-sa="tone" data-tone="dua">▶ Tone</button></div>
         </section>
+        <section><h3>Streaks</h3>
+          ${toggle('streaks', S.streaks !== false, 'Show streaks, milestones and badges')}
+          <p class="hint indent">A steady day is all five prayers prayed, even late or qada. Excused days rest your streak without breaking it, and one missed day a week is forgiven. Only you see them.</p>
+          <div class="row">${excusedNow() ? '<button type="button" class="btn sm secondary" data-sa="excused-off">End excused days</button>' : '<button type="button" class="btn sm secondary" data-sa="excused-on">Start excused days</button>'}</div>
+        </section>
         <section><h3>Reminders</h3>
           ${toggle('reminders.adhkar', R.adhkar, 'Morning &amp; evening adhkar')}
           ${toggle('reminders.nudges', R.nudges, 'Salawat &amp; dhikr nudges through the day')}
@@ -1389,6 +1669,8 @@
     const S = state.settings;
     switch (b.dataset.sa) {
       case 'close': closeSettings(); break;
+      case 'excused-on': startExcused(); renderSettings(); break;
+      case 'excused-off': endExcused(); renderSettings(); break;
       case 'place': if (savePickedPlace()) { renderSettings(); info('Location saved.'); } break;
       case 'geo': useMyLocation(); break;
       case 'coords': {
@@ -1627,6 +1909,9 @@
       case 'save-place': savePickedPlace(); break;
       case 'use-location': useMyLocation(); break;
       case 'travel-yes': acceptTravel(); break;
+      case 'excused-on': startExcused(); break;
+      case 'excused-off': endExcused(); break;
+      case 'share-card': shareCard(); break;
       case 'travel-no': declineTravel(); break;
       case 'travel-on': state.settings.travel = true; state.settings.travelAsked = true; commit(); flush(); travelCheck(true); break;
       case 'travel-later': state.settings.travelAsked = true; commit(); flush(); break;
@@ -1696,6 +1981,7 @@
   // ------------------------------------------------------------------ start
   bind();
   if (NATIVE) document.documentElement.classList.add('native');
+  if (fillExcused()) save();
   render();
   rebuildSchedule();
   if (!MAC) loadAdhan();
