@@ -5,7 +5,12 @@
   'use strict';
   const TONES = ['chime', 'ishraq', 'duha', 'night', 'dua'];
   const DEFAULT_ADHAN = 'sounds/adhan-makkah.mp4';
-  const post = (m) => { try { window.chrome.webview.postMessage(JSON.stringify(m)); } catch (e) { /* preview in a browser */ } };
+  const post = (m) => {
+    try {
+      if (window.DaimunAndroid) window.DaimunAndroid.postMessage(JSON.stringify(m)); // the Android app
+      else window.chrome.webview.postMessage(JSON.stringify(m));
+    } catch (e) { /* preview in a browser */ }
+  };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let p = {};
