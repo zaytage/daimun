@@ -60,7 +60,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
         store = Store(this)
-        val loader = WebViewAssetLoader.Builder().addPathHandler("/web/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val loader = WebViewAssetLoader.AssetsPathHandler(this).let { assets ->
+            // https://appassets.androidplatform.net/web/x is the bundled file assets/web/x
+            WebViewAssetLoader.Builder().addPathHandler("/web/") { path -> assets.handle("web/$path") }.build()
+        }
         web = WebView(this).apply {
             setBackgroundColor(0xFFF4F0E6.toInt())
             settings.javaScriptEnabled = true

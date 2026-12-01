@@ -46,7 +46,10 @@ class AlertActivity : Activity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         event = try { JSONObject(intent.getStringExtra("event") ?: "{}") } catch (x: Exception) { JSONObject() }
-        val loader = WebViewAssetLoader.Builder().addPathHandler("/web/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val loader = WebViewAssetLoader.AssetsPathHandler(this).let { assets ->
+            // https://appassets.androidplatform.net/web/x is the bundled file assets/web/x
+            WebViewAssetLoader.Builder().addPathHandler("/web/") { path -> assets.handle("web/$path") }.build()
+        }
         web = WebView(this).apply {
             setBackgroundColor(0xFF082824.toInt())
             settings.javaScriptEnabled = true
