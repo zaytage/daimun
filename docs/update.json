@@ -1,23 +1,16 @@
 {
   "app": {
-    "version": "1.4.0",
-    "build": 11,
-    "sha256": "575851a67334f948786f2795afcde35cce5f44fb69b9f2bffa2eecf0b09d64a6",
-    "notes": "New: streaks with a weekly day of mercy, excused days that keep your streak safe, milestone cards and badges, a WhatsApp status card, 40 deeper duas, and an optional check that offers local prayer times when you travel.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.4.0/Daimun-mac-update.zip"
+    "version": "1.5.0",
+    "build": 12,
+    "sha256": "0a8a9c5ff1c0180d18b9c5759322a450bd31202e339a3aa85d584e3d5e5045ff",
+    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-mac-update.zip"
   },
   "windows": {
-    "version": "1.4.0",
-    "build": 11,
-    "sha256": "582a9428b0968c464c36adaf408654b722e9e0507b586bf0f3fdae18a4a4056b",
-    "notes": "New: streaks with a weekly day of mercy, excused days that keep your streak safe, milestone cards and badges, a WhatsApp status card, 40 deeper duas, and an optional check that offers local prayer times when you travel.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.4.0/Daimun-windows-update.zip"
-  },
-  "linux": {
-    "version": "1.4.0",
-    "build": 11,
-    "sha256": "d729e4c3f77876da3f4d8ec7fb7a20a031e26f24f8b37f62c230bbfc33b7d6df",
-    "notes": "New: streaks with a weekly day of mercy, excused days that keep your streak safe, milestone cards and badges, a WhatsApp status card, 40 deeper duas, and an optional check that offers local prayer times when you travel.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.4.0/Daimun-linux-update.AppImage"
+    "version": "1.5.0",
+    "build": 12,
+    "sha256": "16e98452d46bb185e78df05eb9fcd9a02983cd1a705dce839af3096f007fdc57",
+    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-windows-update.zip"
   }
 }
