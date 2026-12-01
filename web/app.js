@@ -86,6 +86,7 @@
     goals: { quran: 2, salawat: 100, istighfar: 100, dhikr: 100 },
     custom: [],
     pausedUntil: null,
+    travel: false, travelAsked: false, travelNo: null, // the "are you travelling?" check
   };
 
   // ------------------------------------------------------------------ helpers
@@ -439,6 +440,7 @@
       lastHeroMinute = Math.floor(now / MIN);
       if (tab === 'today') renderHero();
     }
+    travelCheck(); // at most once an hour
     if (NATIVE) return;
     const fired = loadFired();
     const due = schedule.filter((e) => e.at <= now && now <= e.until && !fired[e.id]);
@@ -538,6 +540,8 @@
       try { window.focus(); } catch (err) { /* ignore */ }
       return;
     }
+    if (action === 'travel:yes') { acceptTravel(); return; }
+    if (action === 'travel:no') { declineTravel(); return; }
     if (action === 'snooze') { if (overlayEvent && overlayEvent.group === e.group) hideOverlay(); stopSound(); return; }
     if (e.test) {
       hideOverlay(); stopSound();
@@ -763,6 +767,108 @@
     }, () => info("Couldn't get your location. Please choose your city instead."), { timeout: 15000, maximumAge: 3600000 });
   }
 
+  // ---- Travel check: notice when you are in another city and offer that city's prayer times.
+  // The location stays on this device: it is only compared with the bundled city list.
+  const TRAVEL_KM = 25;
+  let lastTravelCheck = 0, travelOffer = null, locWaiters = [];
+  function km(a, b) {
+    const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  const canLocate = () => MAC || (!LINUX && !HOSTED && !!navigator.geolocation);
+  function getPosition() {
+    return new Promise((resolve) => {
+      if (MAC) {
+        locWaiters.push(resolve);
+        post({ type: 'locate' });
+        setTimeout(() => { const i = locWaiters.indexOf(resolve); if (i >= 0) { locWaiters.splice(i, 1); resolve(null); } }, 40000);
+        return;
+      }
+      try {
+        navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+          () => resolve(null), { enableHighAccuracy: false, timeout: 30000, maximumAge: 20 * MIN });
+      } catch (e) { resolve(null); }
+    });
+  }
+  /** The nearest listed town to a position, as a saved place. */
+  async function nearestPlace(pos) {
+    await loadPlaces('index');
+    const S = state.settings, tzc = PL.idx && PL.idx.tz[deviceTz()];
+    const tries = [...new Set([S.place && S.place.country, tzc && tzc[0]].filter(Boolean))];
+    let best = null;
+    for (const iso of tries) {
+      await loadPlaces(iso);
+      const data = PL.c[iso];
+      if (!data) continue;
+      for (const c of data.c) {
+        const d = km(pos, { lat: c[2], lng: c[3] });
+        if (!best || d < best.d) best = { d, iso, c, data };
+      }
+      if (best && best.d < 40) break;
+    }
+    if (!best || best.d > 60) {
+      const iso = (tzc && tzc[0]) || (S.place && S.place.country);
+      return { name: 'My current location', country: iso, lat: Math.round(pos.lat * 1e3) / 1e3, lng: Math.round(pos.lng * 1e3) / 1e3, short: 'your current location' };
+    }
+    const country = PL.idx.countries.find((x) => x[0] === best.iso);
+    const stName = best.data.s[best.c[1]] || '';
+    const parts = [best.c[0]];
+    if (stName && stName !== best.c[0] && stName !== 'Other areas') parts.push(stName);
+    if (country) parts.push(country[1]);
+    return { name: parts.join(', '), country: best.iso, state: best.c[1], city: best.c[0], lat: best.c[2], lng: best.c[3], short: best.c[0] };
+  }
+  /** A short message that also reaches you when the app window is closed. */
+  function say(msg) {
+    if (NATIVE) post({ type: 'show', event: { id: 'info-' + Date.now(), at: Date.now(), until: Date.now() + HOUR, kind: 'info', title: msg, autoClose: 10, actions: [{ id: 'dismiss', label: 'OK' }] } });
+    else info(msg);
+  }
+  const placeShort = (p) => (p && (p.city || p.name.split(',')[0])) || 'your saved place';
+  async function travelCheck(force) {
+    const S = state.settings;
+    if (!S.place || !S.travel || !canLocate()) return;
+    if (!force && Date.now() - lastTravelCheck < HOUR) return;
+    lastTravelCheck = Date.now();
+    const pos = await getPosition();
+    if (!pos) {
+      if (force) say(MAC ? 'Da’imun couldn’t get your location. Allow it in System Settings → Privacy & Security → Location Services.'
+        : WIN ? 'Da’imun couldn’t get your location. Turn on Location in Windows Settings → Privacy & security → Location.'
+          : 'Da’imun couldn’t get your location. Allow location for this site in your browser.');
+      return;
+    }
+    const away = km(pos, S.place);
+    if (away < TRAVEL_KM) { if (travelOffer || S.travelNo) { travelOffer = null; S.travelNo = null; commit(); } else if (force) say(`You’re in ${placeShort(S.place)}, so your prayer times are right. Da’imun checks again every hour.`); return; }
+    if (S.travelNo && km(pos, S.travelNo) < TRAVEL_KM) return; // you chose to keep your times near here
+    const place = await nearestPlace(pos);
+    if (km(place, S.place) < 5) return; // the nearest town is your saved one
+    travelOffer = { place, pos, away: Math.round(away) };
+    renderBanner();
+    const home = placeShort(S.place), there = place.short;
+    const ev = { id: `travel-${Date.now()}`, at: Date.now(), until: Date.now() + 6 * HOUR, kind: 'info', title: `Are you in ${there}?`,
+      body: `You seem to be about ${fmtNum(travelOffer.away)} km from ${home}. Use the prayer times for ${there}?`,
+      actions: [{ id: 'travel:yes', label: `Use ${there}`, primary: true }, { id: 'travel:no', label: `Keep ${home}` }] };
+    if (NATIVE) post({ type: 'show', event: ev }); else showToast(ev);
+  }
+  function acceptTravel() {
+    if (!travelOffer) return;
+    const S = state.settings, p = Object.assign({}, travelOffer.place);
+    delete p.short;
+    const newCountry = p.country && p.country !== (S.place && S.place.country);
+    S.place = p;
+    if (newCountry && PL.idx) { const c = PL.idx.countries.find((x) => x[0] === p.country); if (c) S.method = c[2]; }
+    S.travelNo = null;
+    travelOffer = null;
+    tcache.clear();
+    commit(); flush();
+    say(`Prayer times are now for ${placeShort(p)}.`);
+  }
+  function declineTravel() {
+    if (!travelOffer) return;
+    state.settings.travelNo = { lat: travelOffer.pos.lat, lng: travelOffer.pos.lng };
+    travelOffer = null;
+    commit();
+  }
+
   function renderBanner() {
     const S = state.settings, parts = [];
     if (!S.place) {
@@ -775,6 +881,8 @@
         ${NATIVE || HOSTED ? '' : '<button class="btn secondary" data-act="use-location">Use my location</button>'}</div>
         <p class="hint">Everything stays on this device. Nothing is uploaded.</p></section>`);
     } else {
+      if (travelOffer) parts.push(`<div class="notice"><span>You seem to be in <b>${esc(travelOffer.place.short)}</b>, about ${fmtNum(travelOffer.away)} km from ${esc(placeShort(S.place))}. Use its prayer times?</span><button class="btn sm primary" data-act="travel-yes">Use ${esc(travelOffer.place.short)}</button><button class="btn sm secondary" data-act="travel-no">Keep ${esc(placeShort(S.place))}</button></div>`);
+      else if (canLocate() && !S.travel && !S.travelAsked) parts.push('<div class="notice"><span><b>Travelling?</b> Da’imun can notice when you’re in another city and offer its prayer times. Your location stays on this device.</span><button class="btn sm primary" data-act="travel-on">Turn on</button><button class="btn sm ghost" data-act="travel-later">No thanks</button></div>');
       if (isPaused(todayKey())) parts.push(`<div class="notice"><span>Solat alarms are paused${S.pausedUntil === 'forever' ? '' : ` until the end of ${esc(fromKey(S.pausedUntil).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }))}`}.</span><button class="btn sm secondary" data-act="resume">Resume</button></div>`);
       if (HOSTED && !hostedNoteSeen()) parts.push('<div class="notice"><span>Keep this page open in a tab and Da’imun will play the adhan and remind you while it\'s open. For alarms that reach you even when it\'s closed, use the Da’imun Mac app.</span><button class="btn sm secondary" data-act="hosted-ok">Got it</button></div>');
       if (!NATIVE && !HOSTED && 'Notification' in window && Notification.permission === 'default') parts.push('<div class="notice"><span><b>Turn on reminders</b> so the adhan and reminders still reach you when this tab is in the background.</span><button class="btn sm primary" data-act="notif">Turn on</button></div>');
@@ -1159,6 +1267,7 @@
           <div class="row"><button type="button" class="btn sm primary" data-sa="place">Use this place</button>
             ${NATIVE || HOSTED ? '' : '<button type="button" class="btn sm ghost" data-sa="geo">Use my location</button>'}</div>
           <p class="hint">Prayer times shift about 4 minutes for every degree east or west, so choosing your own town keeps them exact. If yours isn't listed, choose the nearest one.</p>
+          ${canLocate() ? `${toggle('travel', S.travel, 'Notice when I travel to another city')}<p class="hint indent">About once an hour Da’imun checks where you are. If you’re more than ${TRAVEL_KM} km from your saved place, it offers that city’s prayer times. Your location stays on this device.</p>` : ''}
           <details><summary>Enter coordinates instead</summary>
             <div class="row"><input id="set-name" placeholder="Place name" value="${S.place ? esc(S.place.name) : ''}">
             <input id="set-lat" type="number" step="0.0001" placeholder="Latitude" value="${S.place ? S.place.lat : ''}">
@@ -1258,6 +1367,7 @@
       if (el.type === 'time' && !v) return;
       setPath(S, el.dataset.set, v);
       if (/^(method|asr|offsets)/.test(el.dataset.set)) tcache.clear();
+      if (el.dataset.set === 'travel') { S.travelAsked = true; if (v) travelCheck(true); else { travelOffer = null; S.travelNo = null; } }
       commit(); flush();
       return;
     }
@@ -1516,6 +1626,10 @@
       case 'hosted-ok': try { localStorage.setItem('istiqamah.hostedNote', '1'); } catch (e) { /* ignore */ } renderBanner(); break;
       case 'save-place': savePickedPlace(); break;
       case 'use-location': useMyLocation(); break;
+      case 'travel-yes': acceptTravel(); break;
+      case 'travel-no': declineTravel(); break;
+      case 'travel-on': state.settings.travel = true; state.settings.travelAsked = true; commit(); flush(); travelCheck(true); break;
+      case 'travel-later': state.settings.travelAsked = true; commit(); flush(); break;
       case 'prayed-now': {
         const c = currentPending();
         if (c) handleEventAction('prayed', { kind: 'prayer', prayer: c.p, dateKey: c.key, group: `${c.key}:${c.p}` });
@@ -1576,6 +1690,7 @@
     testAlarm() { testAlarm(); },
     openSettings() { openSettings(); },
     showToday() { viewKey = todayKey(); setTab('today'); },
+    setLocation(lat, lng) { const w = locWaiters.splice(0); const p = typeof lat === 'number' && typeof lng === 'number' ? { lat, lng } : null; w.forEach((f) => f(p)); },
   };
 
   // ------------------------------------------------------------------ start

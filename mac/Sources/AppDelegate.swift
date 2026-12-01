@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var today: TodaySummary?
     var fired: [String: Double] = [:]
     var pageReady = false
+    let locator = Locator()
     var pendingJS: [String] = []
     var timers: [Timer] = []
     let debug = ProcessInfo.processInfo.environment["ISTIQAMAH_DEBUG"] != nil
@@ -291,6 +292,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if let e = msg.event {
                 alerts.showToast(e)
                 if e.kind != "info" && e.kind != "after" { sound.playReminder(e.sound ?? "soft") }
+            }
+        case "locate":
+            locator.locate { [weak self] loc in
+                let js = loc.map { "window.Istiqamah && window.Istiqamah.setLocation(\($0.coordinate.latitude), \($0.coordinate.longitude))" }
+                    ?? "window.Istiqamah && window.Istiqamah.setLocation(null, null)"
+                Task { @MainActor in self?.runJS(js) }
             }
         case "chooseAdhan": chooseAdhan()
         case "clearAdhan": clearAdhan()
