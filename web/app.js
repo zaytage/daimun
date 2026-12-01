@@ -1109,7 +1109,7 @@
 
   // ------------------------------------------------------------------ status card to share
   const SHARE_CAPTION = 'I’m building consistency in my salah, Quran and dhikr with Da’imun. It’s free, with no ads and no sign-up. Join me: https://zaytage.github.io/daimun/install.html';
-  function drawShareCard(icon) {
+  function drawShareCard() {
     const W = 1080, H = 1920, c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
@@ -1119,10 +1119,17 @@
     const glow = g.createRadialGradient(W / 2, 640, 40, W / 2, 640, 620);
     glow.addColorStop(0, 'rgba(226,184,92,0.22)'); glow.addColorStop(1, 'rgba(226,184,92,0)');
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    if (icon) {
-      g.save(); g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 110, 250, 220, 220, 48) : g.rect(W / 2 - 110, 250, 220, 220); g.clip();
-      g.drawImage(icon, W / 2 - 110, 250, 220, 220); g.restore();
-    }
+    // The app's moon, drawn here rather than loaded from a file: in the Mac app a picture from a file would
+    // "taint" the canvas, and the browser would then refuse to turn the card into an image.
+    const ix = W / 2 - 110, iy = 250, is = 220;
+    g.fillStyle = '#0f6b5f';
+    g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, is, is, 48); else g.rect(ix, iy, is, is); g.fill();
+    g.fillStyle = '#e2b85c'; g.beginPath(); g.arc(W / 2 - 8, iy + is / 2, 68, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0f6b5f'; g.beginPath(); g.arc(W / 2 + 22, iy + is / 2 - 22, 60, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e2b85c'; g.beginPath();
+    const sx = W / 2 + 52, sy = iy + 62;
+    for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 18, a = (Math.PI / 4) * i - Math.PI / 2; g.lineTo(sx + r * Math.cos(a), sy + r * Math.sin(a)); }
+    g.closePath(); g.fill();
     const sans = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
     const arab = '"Geeza Pro", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif';
     g.textAlign = 'center';
@@ -1138,9 +1145,12 @@
     return c;
   }
   async function shareCard() {
-    const icon = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/icon-512.png'; });
-    const c = drawShareCard(icon), name = 'daimun-status.png';
-    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    let c, blob;
+    const name = 'daimun-status.png';
+    try {
+      c = drawShareCard();
+      blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    } catch (e) { blob = null; }
     if (!blob) { info("Couldn't make the picture. Please try again."); return; }
     try {
       const file = new File([blob], name, { type: 'image/png' });
