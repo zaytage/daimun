@@ -591,3 +591,32 @@ dialog#settings::backdrop { background: rgba(10, 20, 18, 0.45); }
   .chart th[scope="row"], .chart td.result, .chart thead th { position: static; }
   .stat { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Streaks */
+.streaks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 0; }
+.streak { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.streak b { color: var(--text); font-weight: 750; }
+.streak.main { background: var(--gold-soft); border-color: transparent; color: var(--text); font-weight: 600; }
+.streak.main.resting { background: var(--accent-soft); }
+.streak.main.start { font-weight: 500; }
+.streak.mercy { border-style: dashed; font-size: 12.5px; }
+.streaks .linkbtn { margin-left: auto; font-size: 13px; }
+.jstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .jstats { grid-template-columns: 1fr; } }
+.jstat { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); min-width: 0; }
+.jstat .jicon { font-size: 22px; }
+.jstat b { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.jstat span { color: var(--muted); font-size: 13.5px; }
+.jstat small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+@media (max-width: 680px) { .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.badge { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; border: 1px dashed var(--line); text-align: center; align-items: center; opacity: 0.75; min-width: 0; }
+.badge.got { border: 1px solid var(--gold); background: var(--gold-soft); opacity: 1; }
+.badge .b-ar { font-family: var(--arabic); font-size: 24px; color: var(--gold); line-height: 1.3; }
+.badge strong { font-size: 14px; }
+.badge small { font-size: 11.5px; color: var(--muted); }
+.badge em { font-style: normal; font-size: 11.5px; font-weight: 650; color: var(--muted); }
+.badge.got em { color: var(--gold); }
+.b-bar { width: 100%; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+.b-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+#journey .row { margin-top: 12px; align-items: center; gap: 10px; flex-wrap: wrap; }

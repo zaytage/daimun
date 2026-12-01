@@ -114,6 +114,8 @@ namespace Istiqamah
             core.Settings.IsStatusBarEnabled = false;
             core.WebMessageReceived += (s, e) => app.OnMessage(e.TryGetWebMessageAsString());
             core.NewWindowRequested += (s, e) => { e.Handled = true; TrayApp.OpenUrl(e.Uri); };
+            // The travel check (turned on by the person in Settings) reads the location; it stays in the page.
+            core.PermissionRequested += (s, e) => { if (e.PermissionKind == CoreWebView2PermissionKind.Geolocation) e.State = CoreWebView2PermissionState.Allow; };
             core.ProcessFailed += (s, e) => { app.PageReady = false; core.Reload(); };
             await RefreshDataScript();
             core.Navigate("https://app.istiqamah/index.html");

@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var today: TodaySummary?
     var fired: [String: Double] = [:]
     var pageReady = false
+    let locator = Locator()
     var pendingJS: [String] = []
     var timers: [Timer] = []
     let debug = ProcessInfo.processInfo.environment["ISTIQAMAH_DEBUG"] != nil
@@ -292,6 +293,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 alerts.showToast(e)
                 if e.kind != "info" && e.kind != "after" { sound.playReminder(e.sound ?? "soft") }
             }
+        case "locate":
+            locator.locate { [weak self] loc in
+                let js = loc.map { "window.Istiqamah && window.Istiqamah.setLocation(\($0.coordinate.latitude), \($0.coordinate.longitude))" }
+                    ?? "window.Istiqamah && window.Istiqamah.setLocation(null, null)"
+                Task { @MainActor in self?.runJS(js) }
+            }
         case "chooseAdhan": chooseAdhan()
         case "clearAdhan": clearAdhan()
         case "preview": sound.preview(msg.text ?? "adhan")
@@ -299,6 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case "setLogin": setLogin(msg.on ?? false)
         case "export": exportData(msg.data ?? "{}", filename: msg.filename ?? "istiqamah-backup.json")
         case "print": printPage()
+        case "saveImage": saveImage(msg.data ?? "", filename: msg.filename ?? "daimun-status.png")
         case "copy":
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(msg.text ?? "", forType: .string)
@@ -479,6 +487,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         p.allowedContentTypes = [.json]
         guard p.runModal() == .OK, let url = p.url else { return }
         do { try data.write(to: url, atomically: true, encoding: .utf8) } catch { NSAlert(error: error).runModal() }
+    }
+
+    /// The status card: a PNG the page drew, saved where the person chooses (Downloads by default).
+    func saveImage(_ base64: String, filename: String) {
+        guard let data = Data(base64Encoded: base64) else { return }
+        activate()
+        let p = NSSavePanel()
+        p.nameFieldStringValue = filename
+        p.allowedContentTypes = [.png]
+        p.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do { try data.write(to: url); NSWorkspace.shared.activateFileViewerSelecting([url]) } catch { NSAlert(error: error).runModal() }
     }
 
     func printPage() {
