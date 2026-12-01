@@ -12,5 +12,12 @@
     "sha256": "16e98452d46bb185e78df05eb9fcd9a02983cd1a705dce839af3096f007fdc57",
     "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
     "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-windows-update.zip"
+  },
+  "linux": {
+    "version": "1.5.0",
+    "build": 12,
+    "sha256": "b1675bfa0ccd8814b46627ab5bf01bb549961b498da44ada08eb9e7a7c0c879a",
+    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-linux-update.AppImage"
   }
 }
