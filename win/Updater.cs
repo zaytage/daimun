@@ -18,7 +18,8 @@ namespace Istiqamah
     /// then lets the new version copy itself over this one and start.
     sealed class Updater
     {
-        const string Feed = "https://zaytage.github.io/daimun/update.json";
+        // Some internet providers block github.io, so the same file is also read from raw.githubusercontent.com.
+        static readonly string[] Feeds = { "https://zaytage.github.io/daimun/update.json", "https://raw.githubusercontent.com/zaytage/daimun/main/docs/update.json" };
         readonly TrayApp app;
         bool checking;
         string readyDir;
@@ -41,7 +42,23 @@ namespace Istiqamah
                 using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) })
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd("Daimun/" + Version);
-                    var feed = Json.Obj(await http.GetStringAsync(Feed + "?t=" + DateTime.UtcNow.Ticks));
+                    Dict feed = null;
+                    Exception lastError = null;
+                    foreach (var url in Feeds)
+                    {
+                        try
+                        {
+                            using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                            {
+                                var res = await http.GetAsync(url + "?t=" + DateTime.UtcNow.Ticks, cts.Token);
+                                res.EnsureSuccessStatusCode();
+                                feed = Json.Obj(await res.Content.ReadAsStringAsync());
+                            }
+                            if (feed != null) break;
+                        }
+                        catch (Exception ex) { lastError = ex; }
+                    }
+                    if (feed == null) throw lastError ?? new Exception("The update feed couldn't be reached.");
                     var win = feed.Child("windows");
                     if (win == null || (int)win.Num("build") <= Build)
                     {

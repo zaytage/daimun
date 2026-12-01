@@ -17,7 +17,8 @@ import java.security.MessageDigest
  * checked against its published fingerprint, then offered with one tap (Android always asks before installing).
  */
 object Updater {
-    private const val FEED = "https://zaytage.github.io/daimun/update.json"
+    // Some internet providers block github.io, so the same file is also read from raw.githubusercontent.com.
+    private val FEEDS = listOf("https://zaytage.github.io/daimun/update.json", "https://raw.githubusercontent.com/zaytage/daimun/main/docs/update.json")
     private const val NOTIF = 9002
     @Volatile private var running = false
 
@@ -31,7 +32,9 @@ object Updater {
         Thread {
             try {
                 Store(app).prefs = Store(app).prefs.put("lastUpdateCheck", System.currentTimeMillis())
-                val feed = JSONObject(get("$FEED?t=${System.currentTimeMillis()}").toString(Charsets.UTF_8))
+                val feed = FEEDS.firstNotNullOfOrNull { url ->
+                    try { JSONObject(get("$url?t=${System.currentTimeMillis()}").toString(Charsets.UTF_8)) } catch (x: Exception) { null }
+                } ?: return@Thread
                 val info = feed.optJSONObject("android") ?: return@Thread
                 if (info.optInt("build", 0) <= BuildConfig.DAIMUN_BUILD) return@Thread
                 val dir = File(app.cacheDir, "updates").apply { mkdirs() }
