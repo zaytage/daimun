@@ -14,11 +14,11 @@
     "url": "https://github.com/zaytage/daimun/releases/download/v1.5.2/Daimun-windows-update.zip"
   },
   "linux": {
-    "version": "1.5.0",
-    "build": 12,
-    "sha256": "b1675bfa0ccd8814b46627ab5bf01bb549961b498da44ada08eb9e7a7c0c879a",
-    "notes": "Da\u2019imun is now on Android, with the adhan as a real alarm even when your phone is locked.",
-    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.0/Daimun-linux-update.AppImage"
+    "version": "1.5.2",
+    "build": 13,
+    "sha256": "8fc12317aa82511f0ba323a404e422b177b4935c0740e3439ba06b3931e3cd81",
+    "notes": "Updates now arrive even on internet connections that block GitHub\u2019s website, and the WhatsApp status card button works in the Mac app.",
+    "url": "https://github.com/zaytage/daimun/releases/download/v1.5.2/Daimun-linux-update.AppImage"
   },
   "android": {
     "version": "1.5.0",
