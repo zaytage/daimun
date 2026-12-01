@@ -69,14 +69,14 @@ class AdhanService : Service() {
             .setAutoCancel(true)
         if (style != "notification") b.setFullScreenIntent(full, true)
         if (prayer) {
-            b.addAction(0, "I've prayed", Notifier.actionIntent(this, "prayed", e, notifId))
-            b.addAction(0, "In ${e.optInt("snooze", 10)} min", Notifier.actionIntent(this, "snooze", e, notifId))
+            b.addAction(0, "Prayed ✓", Notifier.actionIntent(this, "prayed", e, notifId))
+            b.addAction(0, "${e.optInt("snooze", 10)} min", Notifier.actionIntent(this, "snooze", e, notifId))
         } else {
             (e.optJSONArray("actions")?.objects() ?: emptyList()).filter { it.str("id") != "dismiss" }.take(2).forEach {
                 b.addAction(0, it.str("label") ?: "", Notifier.actionIntent(this, it.str("id")!!, e, notifId))
             }
         }
-        b.addAction(0, "Stop sound", Notifier.actionIntent(this, "stop", e, notifId))
+        b.addAction(0, "Stop", Notifier.actionIntent(this, "stop", e, notifId))
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, notifId, b.build(), type)
         play(e, stale, prefs)
