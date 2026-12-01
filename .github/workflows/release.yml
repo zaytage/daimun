@@ -4,8 +4,6 @@
 # then starts the Linux and Android builds, which add themselves to the same release.
 name: Release
 on:
-  push:
-    branches: [builds-on-github] # trial builds while this is being set up (never published)
   workflow_dispatch:
     inputs:
       version: { description: "Version, e.g. 1.6.0", required: true }
@@ -33,6 +31,7 @@ jobs:
   mac:
     needs: prepare
     runs-on: macos-latest
+    timeout-minutes: 60 # GitHub's Mac machines are sometimes busy; if this times out, press "Re-run failed jobs"
     steps:
       - uses: actions/checkout@v4
       - name: Build the Mac app (Apple silicon + Intel)

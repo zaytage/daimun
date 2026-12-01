@@ -3,8 +3,6 @@
 # tools/release.sh starts this after each release; it can also be run by hand for a version.
 name: Android app
 on:
-  push:
-    branches: [android-app] # test builds while the Android app is being made (never published)
   workflow_dispatch:
     inputs:
       version: { description: "Version, e.g. 1.5.0 (its release must exist to publish)", required: true }
